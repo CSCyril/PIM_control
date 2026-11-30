@@ -924,17 +924,34 @@ def api_assistant():
                 "temperature": 0.2,
             }).encode(), headers={"Content-Type": "application/json",
                                  "Authorization": "Bearer " + LLM_API_KEY})
-            with urlreq.urlopen(req, timeout=120) as resp:
-                out = json.loads(resp.read())
-            content = out["choices"][0]["message"]["content"]
-            m = re.search(r"\{.*\}", content, re.S)
+            try:
+                with urlreq.urlopen(req, timeout=120) as resp:
+                    out = json.loads(resp.read())
+            except urlreq.HTTPError as he:
+                detail = ""
+                try:
+                    detail = he.read().decode()[:200]
+                except Exception:
+                    pass
+                raise RuntimeError("HTTP %s %s %s" % (he.code, he.reason, detail))
+            choices = out.get("choices") if isinstance(out, dict) else None
+            msg = (choices or [{}])[0].get("message", {}) if isinstance(choices, list) else {}
+            content = msg.get("content") if isinstance(msg, dict) else None
+            if isinstance(content, list):  # format multimodal : liste de parties
+                content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
+            if not isinstance(content, str):
+                content = ""
+            m = re.search(r"\{.*\}", content, re.S) if content else None
             ai = json.loads(m.group(0)) if m else {}
+            if not isinstance(ai, dict):
+                ai = {}
+            patch = ai.get("patch") if isinstance(ai.get("patch"), list) else []
             return jsonify({"mode": "api", "model": LLM_MODEL,
-                            "explication": ai.get("explication", ""),
-                            "patch": enrich_patch(ai.get("patch", []))})
+                            "explication": ai.get("explication", "") if isinstance(ai.get("explication"), str) else "",
+                            "patch": enrich_patch(patch)})
         except Exception as e:
             return jsonify({"mode": "manuel",
-                            "note": "Appel API indisponible (%s) — utilisation du mode manuel." % type(e).__name__,
+                            "note": "Appel API indisponible (%s : %s) — utilisation du mode manuel." % (type(e).__name__, e),
                             "prompt": SYSTEM_PROMPT + "\n\n" + user_prompt})
     return jsonify({"mode": "manuel",
                     "note": "Aucune clé API configurée (LLM_API_KEY) — mode manuel : copiez le prompt, "
