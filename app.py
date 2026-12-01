@@ -154,7 +154,8 @@ def load_refs():
             attr_options.setdefault(a, {}).setdefault(
                 c, _lab(hdr, r, "label-fr_FR", "label-en_SOP", "label-en_US") or c)
 
-    for p in _find_refs("categories") + _find_refs("arbo"):
+    # Catégories : UNIQUEMENT l'arbre Akeneo (arbo_akeneo.xlsx) + racine EU
+    for p in _find_refs("arbo"):
         rows = _sheet_rows(p)
         hi = _header_idx(rows, "code")
         if hi is None:
