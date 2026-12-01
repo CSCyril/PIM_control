@@ -127,3 +127,11 @@ button.danger.mini { padding: 1px 6px; font-size: 11px; }
 .split-group ul { margin: 4px 0 0 16px; padding: 0; max-height: 140px; overflow-y: auto; }
 .split-group li { font-size: 12px; }
 .split-group li label { cursor: pointer; }
+
+/* --- Arborescence des catégories (arbo_akeneo.xlsx) --- */
+.cat-chip { display: inline-block; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 0 7px; margin: 1px 2px 1px 0; font-size: 11px; color: #3730a3; white-space: nowrap; }
+.cat-chip.unknown { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.cat-sep { color: #94a3b8; }
+td.cat-cell { max-width: 300px; }
+.cat-crumbs { margin: 0 0 8px; padding: 6px 8px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; }
+.cat-hint { margin-top: 2px; line-height: 1.5; }

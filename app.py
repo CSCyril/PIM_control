@@ -165,7 +165,7 @@ def load_refs():
             c = _lab(hdr, r, "code")
             if c:
                 categories.setdefault(c, _lab(hdr, r, "label-fr_FR", "label-en_SOP", "label-en_US") or c)
-    categories.setdefault("EU", "Europe (racine)")
+    categories.setdefault("EU", "Europe")
 
     p = _find_ref("DICTIONARY FAMILIES")
     if p:
@@ -343,6 +343,7 @@ LABELS = {
     "famille_diff_pm": "Famille du produit différente de la famille du PM",
     "option_invalide": "Valeur d'option inconnue du dictionnaire Akeneo",
     "famille_inconnue": "Famille non déclarée dans le dictionnaire des familles",
+    "categorie_inconnue": "Catégorie hors de l'arbre arbo_akeneo.xlsx",
     "family_variant_non_reference": "family_variant absent de la LINKINGTABLE Akeneo",
     "attribut_inconnu": "Colonne du fichier PIM sans attribut correspondant dans le dictionnaire",
 }
@@ -350,6 +351,42 @@ LABELS = {
 
 def s(v):
     return "" if v is None else str(v)
+
+
+def cat_path(code):
+    """Chemin d'arborescence d'une catégorie : NT_02_02 -> [EU, NT_02, NT_02_02]."""
+    code = s(code).strip()
+    if not code:
+        return []
+    parts = [code]
+    cur = code
+    while True:
+        i = cur.rfind("_")
+        if i <= 0:
+            break
+        cur = cur[:i]
+        if cur in categories:
+            parts.insert(0, cur)
+        else:
+            break
+    if parts[0] != "EU" and "EU" in categories:
+        parts.insert(0, "EU")
+    return parts
+
+
+def cat_crumbs(code):
+    """Fil d'Ariane lisible : EU (Europe) > NT_02 (Accessoires...) > NT_02_02 (...)."""
+    out = []
+    for c in cat_path(code):
+        lab = categories.get(c)
+        out.append("%s (%s)" % (c, lab) if lab and lab != c else c)
+    return " › ".join(out)
+
+
+def cats_display(value):
+    """'EU,NT_02,NT_02_02' -> 'EU (Europe) > NT_02 (...) > NT_02_02 (...)' pour chaque code."""
+    toks = [t.strip() for t in s(value).split(",") if t.strip()]
+    return " ; ".join(cat_crumbs(t) for t in toks) if toks else s(value)
 
 
 def parse_value(raw):
@@ -444,6 +481,12 @@ def product_checks_for(vals):
     if famv and families and famv not in families:
         checks.append({"type": "famille_inconnue", "severity": "info",
                        "msg": "Famille « %s » non déclarée dans le dictionnaire des familles" % famv})
+    cats_val = s(vals.get("categories"))
+    if cats_val and categories:
+        bad = [t.strip() for t in cats_val.split(",") if t.strip() and t.strip() not in categories]
+        if bad:
+            checks.append({"type": "categorie_inconnue", "severity": "warning",
+                           "msg": "Catégorie(s) hors arbre arbo_akeneo : %s" % ", ".join(bad[:6])})
     for col in pr_hdr:
         if not isinstance(col, str) or col in ("sku", "categories", "enabled", "family", "parent") or col.endswith("-unit"):
             continue
@@ -461,7 +504,8 @@ def product_checks_for(vals):
         pmc = s(pmrow["values"].get("categories"))
         if pmc and s(vals.get("categories")) and s(vals.get("categories")) != pmc:
             checks.append({"type": "categorie_diff_pm", "severity": "warning",
-                           "msg": "Catégories produit « %s » ≠ PM « %s »" % (s(vals.get("categories")), pmc)})
+                           "msg": "Catégories produit « %s » ≠ PM « %s »"
+                                  % (cats_display(s(vals.get("categories"))), cats_display(pmc))})
         fam = s(pmrow["values"].get("family_variant")).split("_")[0]
         if fam and s(vals.get("family")) and s(vals.get("family")) != fam:
             checks.append({"type": "famille_diff_pm", "severity": "warning",
@@ -497,12 +541,17 @@ def compute_checks():
         if rows and prods:
             first = next(e for e in pm_rows if e["row"] == rows[0])["values"]
             pmc = s(first.get("categories"))
+            if pmc and categories:
+                bad = [t.strip() for t in pmc.split(",") if t.strip() and t.strip() not in categories]
+                if bad:
+                    checks.append({"type": "categorie_inconnue", "severity": "warning",
+                                   "msg": "PM : catégorie(s) hors arbre arbo_akeneo : %s" % ", ".join(bad[:6])})
             cat_bad = [s(p["values"].get("sku")) for p in prods
                        if pmc and s(p["values"].get("categories")) != pmc]
             if cat_bad:
                 checks.append({"type": "pm_categorie_mismatch", "severity": "warning",
-                               "msg": "%d produit(s) avec catégories ≠ PM : %s"
-                                      % (len(cat_bad), ", ".join(cat_bad[:8]))})
+                               "msg": "%d produit(s) avec catégories ≠ PM (%s) : %s"
+                                      % (len(cat_bad), cats_display(pmc), ", ".join(cat_bad[:8]))})
             fv = s(first.get("family_variant"))
             entry = variants.get(fv) if fv else None
             if fv and not entry:
@@ -907,6 +956,7 @@ def assistant_context(code):
             "colonnes": meta,
             "labels_controles": LABELS,
             "familles": {k: v["label"] for k, v in families.items()},
+            "categories": dict(sorted(categories.items())),
         }
 
 

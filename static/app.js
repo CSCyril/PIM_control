@@ -41,6 +41,38 @@ function colOptions(col) {
   return (m && m.options) ? m.options : null;
 }
 
+// --- Arborescence des catégories (arbo_akeneo.xlsx) ---
+function catDict() { return (typeof STATE !== "undefined" && STATE.refs && STATE.refs.categories) || {}; }
+function catLabel(c) { const d = catDict(); return d[c] || c; }
+function catPath(c) {
+  if (!c) return [];
+  const d = catDict();
+  const parts = [c];
+  let cur = c;
+  while (true) {
+    const i = cur.lastIndexOf("_");
+    if (i <= 0) break;
+    cur = cur.slice(0, i);
+    if (d[cur]) parts.unshift(cur); else break;
+  }
+  if (parts[0] !== "EU" && d["EU"]) parts.unshift("EU");
+  return parts;
+}
+function catCrumbs(c) {
+  return catPath(c).map(p => { const l = catLabel(p); return l !== p ? p + " (" + l + ")" : p; }).join(" › ");
+}
+function catTokens(value) { return String(value || "").split(",").map(t => t.trim()).filter(Boolean); }
+function catHintText(value) { return catTokens(value).map(t => catCrumbs(t)).join("   |   "); }
+function catChipsHtml(value) {
+  const toks = catTokens(value);
+  if (!toks.length) return '<span class="empty-cell">—</span>';
+  const d = catDict();
+  return toks.map(t => {
+    const known = t in d;
+    return `<span class="cat-chip${known ? "" : " unknown"}" title="${esc(catCrumbs(t))}">${esc(t)}${known && catLabel(t) !== t ? " · " + esc(catLabel(t)) : ""}${known ? "" : " (hors arbo)"}</span>`;
+  }).join('<span class="cat-sep">, </span>');
+}
+
 function buildDatalists() {
   const dlParent = $("#dl-parent");
   dlParent.innerHTML = STATE.pm_list.map(p => `<option value="${esc(p.code)}">`).join("");
@@ -158,6 +190,7 @@ function renderPM() {
   const row = d.pm_rows.find(r => r.row === currentTabRow);
   if (row) {
     fields.innerHTML = `<div class="card"><h3>Attributs du PM (ligne ${row.row})</h3>
+      ${row.values.categories ? `<div class="cat-crumbs">${catChipsHtml(row.values.categories)}</div>` : ""}
       <div class="grid">` + STATE.pm_hdr.map(h => {
         const m = STATE.refs && STATE.refs.col_meta[h];
         const lbl = m && m.label ? esc(m.label) + ' <small>' + esc(h) + '</small>' : esc(h);
@@ -168,6 +201,15 @@ function renderPM() {
           <textarea rows="5" data-pm-row="${row.row}" data-field="${esc(h)}">${esc(fmt(row.values[h]))}</textarea>
         </div>`;
         }
+        if (h === "categories") {
+          return `
+        <div class="field wide">
+          <label>${lbl}</label>
+          <input data-pm-row="${row.row}" data-field="${esc(h)}" list="dl-pm-${esc(h)}"
+                 value="${esc(fmt(row.values[h]))}">
+          <div class="hint cat-hint"></div>
+        </div>`;
+        }
         return `
         <div class="field">
           <label>${lbl}</label>
@@ -176,6 +218,12 @@ function renderPM() {
         </div>`; }).join("") + `</div>
       <div class="row-actions"><button id="btn-del-pm-row" class="danger">🗑 Supprimer cette ligne PM</button></div>
       </div>`;
+    fields.querySelectorAll("input[data-field='categories']").forEach(inp => {
+      const hint = inp.parentElement.querySelector(".cat-hint");
+      const upd = () => { if (hint) hint.textContent = catHintText(inp.value); };
+      upd();
+      inp.addEventListener("input", upd);
+    });
     fields.querySelectorAll("input, textarea").forEach(inp => {
       inp.addEventListener("change", async () => {
         await api("/api/pm/row/" + inp.dataset.pmRow, {method: "PUT",
@@ -243,8 +291,15 @@ function renderProducts() {
         const m = STATE.refs && STATE.refs.col_meta[h];
         const v = fmt(p.values[h]);
         const optLabel = m && m.options && v ? m.options[v] : null;
+        const warnCls = p.checks.some(c => c.msg.includes(h)) ? "cell-warn" : "";
+        if (h === "categories") {
+          return `
+        <td class="cat-cell ${warnCls}"
+            data-field="categories" data-raw="${esc(v)}"
+            title="${esc(catHintText(v) ? catHintText(v) + " — " : "")}cliquer pour modifier (codes bruts)">${catChipsHtml(v)}</td>`;
+        }
         return `
-        <td class="${h.endsWith("-unit") ? "unit" : ""} ${p.checks.some(c => c.msg.includes(h)) ? "cell-warn" : ""}"
+        <td class="${h.endsWith("-unit") ? "unit" : ""} ${warnCls}"
             data-field="${esc(h)}" title="${esc(optLabel ? optLabel + " — " : "")}cliquer pour modifier">${esc(v) || '<span class="empty-cell">—</span>'}</td>`;
       }).join("")}
       <td class="checks-cell">${p.checks.length
@@ -278,7 +333,7 @@ function startEdit(td) {
   const tr = td.parentElement;
   const row = tr.dataset.row;
   const field = td.dataset.field;
-  const old = td.textContent;
+  const old = td.dataset.raw !== undefined ? td.dataset.raw : td.textContent;
   editCell = td;
   const isParent = field === "parent";
   const dlId = isParent ? "dl-parent" : ("dl-pr-" + field);
@@ -468,6 +523,20 @@ $("#btn-new-pm").addEventListener("click", async () => {
     $("#np-status").textContent = "prochain code libre : " + r.next + " (" + r.count + " PM existants, max " + r.max + ")";
   } catch (e) { $("#np-status").textContent = e.message; }
 });
+// Indices d'arborescence des catégories saisis dans les modales (nouveau PM / scindage IA)
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (!t || !t.classList) return;
+  if (t.id === "np-cat") {
+    const h = $("#np-cat-hint");
+    if (h) h.textContent = catHintText(t.value);
+  }
+  if (t.classList.contains("sg-cat")) {
+    const h = t.parentElement ? t.parentElement.querySelector(".sg-cat-hint") : null;
+    if (h) h.textContent = catHintText(t.value);
+  }
+});
+
 $("#np-nextcode").addEventListener("click", async () => {
   const r = await api("/api/codes/next");
   $("#np-code").value = r.next;
@@ -584,7 +653,7 @@ $("#split-ai").addEventListener("click", async () => {
           <div class="field wide"><label>desc. courte EUMKG0030 (oblig.)</label><input class="sg-30" value="${esc(vals["EUMKG0030-fr_FR"] || "")}"></div>
           <div class="field wide"><label>desc. longue EUMKG0040</label><input class="sg-40" value="${esc(vals["EUMKG0040-fr_FR"] || "")}"></div>
           <div class="field"><label>family_variant</label><input class="sg-fv" value="${esc(vals.family_variant || SPLIT.family_variant || "")}"></div>
-          <div class="field"><label>categories</label><input class="sg-cat" value="${esc(vals.categories || "")}"></div>
+          <div class="field"><label>categories</label><input class="sg-cat" list="dl-pr-categories" value="${esc(vals.categories || "")}"><div class="hint sg-cat-hint"></div></div>
         </div>
         <ul>${rows.map(rr => {
           const p = SPLIT.products.find(x => x.row === rr);
