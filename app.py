@@ -56,6 +56,19 @@ def _find_ref(name_part):
     return None
 
 
+def _norm_name(f):
+    return f.lower().replace("_", " ")
+
+
+def _find_refs(name_part):
+    """Tous les fichiers refs dont le nom normalisé contient name_part (plusieurs exports possibles)."""
+    if not os.path.isdir(REFS_DIR):
+        return []
+    part = name_part.lower().replace("_", " ")
+    return [os.path.join(REFS_DIR, f) for f in sorted(os.listdir(REFS_DIR))
+            if f.lower().endswith(".xlsx") and part in _norm_name(f)]
+
+
 def _sheet_rows(path, sheet_name=None):
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     if sheet_name and sheet_name in wb.sheetnames:
@@ -124,29 +137,34 @@ def load_refs():
                     "definition": _lab(hdr, r, "definition"),
                 }
 
-    p = _find_ref("ATTRIBUTE OPTIONS")
-    if p:
+    for p in _find_refs("attribute options"):
         rows = _sheet_rows(p, "EXPORT")
-        hi = _header_idx(rows)
-        if hi is not None:
-            hdr = rows[hi]
-            for r in rows[hi + 1:]:
-                a = _lab(hdr, r, "attribute")
-                c = _lab(hdr, r, "code")
-                if not a or not c:
-                    continue
-                attr_options.setdefault(a, {})[c] = _lab(hdr, r, "label-fr_FR", "label-en_SOP", "label-en_US") or c
+        hi = _header_idx(rows, "attribute") or _header_idx(rows, "code")
+        if hi is None:
+            continue
+        hdr = rows[hi]
+        has_attr_col = _col(hdr, "attribute") is not None
+        for r in rows[hi + 1:]:
+            c = _lab(hdr, r, "code")
+            if not c:
+                continue
+            a = _lab(hdr, r, "attribute") if has_attr_col else (c.rsplit("_OPTION", 1)[0] if "_OPTION" in c else None)
+            if not a:
+                continue
+            attr_options.setdefault(a, {}).setdefault(
+                c, _lab(hdr, r, "label-fr_FR", "label-en_SOP", "label-en_US") or c)
 
-    p = _find_ref("DICTIONARY CATEGORIES")
-    if p:
+    for p in _find_refs("categories") + _find_refs("arbo"):
         rows = _sheet_rows(p)
-        hi = _header_idx(rows)
-        if hi is not None:
-            hdr = rows[hi]
-            for r in rows[hi + 1:]:
-                c = _lab(hdr, r, "code")
-                if c:
-                    categories[c] = _lab(hdr, r, "label-fr_FR", "label-en_SOP", "label-en_US") or c
+        hi = _header_idx(rows, "code")
+        if hi is None:
+            continue
+        hdr = rows[hi]
+        for r in rows[hi + 1:]:
+            c = _lab(hdr, r, "code")
+            if c:
+                categories.setdefault(c, _lab(hdr, r, "label-fr_FR", "label-en_SOP", "label-en_US") or c)
+    categories.setdefault("EU", "Europe (racine)")
 
     p = _find_ref("DICTIONARY FAMILIES")
     if p:
