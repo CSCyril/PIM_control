@@ -20,6 +20,11 @@
   <button id="btn-next" title="PM suivant">Suivant ▶</button>
   <button id="btn-next-issue" class="warn" title="Aller au prochain PM avec anomalies">⚠ Suivant avec anomalie</button>
   <span class="spacer"></span>
+  <div class="view-tabs">
+    <button id="tab-pm" class="view-tab active">🏷️ PM</button>
+    <button id="tab-orphans" class="view-tab">🧩 Sans PM <span id="orphans-count" class="tag"></span></button>
+    <button id="tab-validation" class="view-tab">✅ Validation <span id="val-badge" class="tag ok"></span></button>
+  </div>
   <button id="btn-new-pm">＋ Nouveau PM</button>
   <button id="btn-dashboard">📊 Tableau des anomalies</button>
   <button id="btn-save">💾 Enregistrer</button>
@@ -70,6 +75,33 @@
           <tbody></tbody>
         </table>
       </div>
+    </div>
+    <div id="orphans-view" style="display:none">
+      <div class="view-head">
+        <h2>🧩 Produits sans PM <span id="orphans-count2" class="tag"></span></h2>
+        <p class="hint">Produits dont le <code>parent</code> est vide ou inconnu dans la feuille PM (produits simples).
+        Cliquez sur une cellule pour l'éditer (autosave), cochez ✅ pour valider la ligne,
+        ou utilisez <b>➕ PM</b> pour créer la fiche PM et y rattacher le produit.</p>
+      </div>
+      <div id="orphans-wrap">
+        <table id="orphans-table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="validation-view" style="display:none">
+      <div class="view-head">
+        <h2>✅ Validation</h2>
+        <p class="hint">Cases à cocher « validé » — persistées dans <code id="val-file"></code>
+        (fichier JSON dans data/, <b>le xlsx n'est pas modifié</b>).
+        Cochez ✅ à côté de chaque champ PM (fiche PM) et de chaque ligne produit (fiche PM ou Sans PM).</p>
+      </div>
+      <div id="val-summary"></div>
+      <h3>Progression par PM</h3>
+      <div id="val-pm-list"></div>
+      <h3>Produits sans PM à valider</h3>
+      <div id="val-orphans"></div>
     </div>
   </main>
 </div>

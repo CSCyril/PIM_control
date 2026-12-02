@@ -3,6 +3,55 @@ let DETAIL = null;
 let currentCode = null;
 let currentTabRow = null;
 let editCell = null;
+let VIEW = "pm";           // vue active : pm | orphans | validation
+let VAL = null;            // dernière réponse /api/validation
+let ORPHANS = null;        // dernière réponse /api/orphans
+window.__attachRow = null; // produit à rattacher lors de la création d'un PM (vue Sans PM)
+
+function valKeyPM(row) {
+  const code = String(row.values.code || "").trim();
+  return (DETAIL && DETAIL.pm_rows.length > 1) ? code + "#" + row.row : (code || "row:" + row.row);
+}
+function valKeyPr(p) { return String(p.values.sku || "").trim() || ("row:" + p.row); }
+
+function showView(v) {
+  VIEW = v;
+  ["pm", "orphans", "validation"].forEach(x => {
+    $("#tab-" + x).classList.toggle("active", x === v);
+    const el = $("#" + (x === "pm" ? "pm-view" : x + "-view"));
+    if (el) el.style.display = (x === v && (x !== "pm" || currentCode)) ? "block" : "none";
+  });
+  $("#empty").style.display = (v === "pm" && !currentCode) ? "block" : "none";
+  if (v === "orphans") renderOrphans();
+  if (v === "validation") renderValidation();
+}
+
+async function loadValidationState() {
+  try { VAL = await api("/api/validation"); refreshValBadge(); } catch (e) { /* pas encore prêt */ }
+}
+
+function refreshValBadge() {
+  if (!VAL || !VAL.summary) return;
+  const s = VAL.summary;
+  $("#val-badge").textContent = "champs " + s.pm_fields_validated + "/" + s.pm_fields_total +
+    " · prod " + s.products_validated + "/" + s.products_total;
+  $("#orphans-count").textContent = s.orphans_total ? "×" + s.orphans_total : "";
+  $("#orphans-count2").textContent = s.orphans_total ? "×" + s.orphans_total : "";
+  const vf = $("#val-file"); if (vf) vf.textContent = VAL.file || "";
+}
+
+async function setValidation(el) {
+  try {
+    const r = await api("/api/validation/set", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({sheet: el.dataset.sheet, key: el.dataset.key, field: el.dataset.field, value: el.checked})});
+    if (VAL) VAL.map = r.map;
+    refreshValBadge();
+    if (VIEW === "validation") await renderValidation();
+  } catch (e) {
+    alert("Erreur validation : " + e.message);
+    el.checked = !el.checked;
+  }
+}
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -34,6 +83,7 @@ async function loadState() {
   renderList();
   setStatus("Fichier : " + STATE.file + " — sauvegarde de départ : " + STATE.backup +
             (STATE.last_saved ? " — dernière sauvegarde : " + STATE.last_saved : ""));
+  loadValidationState();
 }
 
 function colOptions(col) {
@@ -147,9 +197,85 @@ async function openPM(code) {
   currentTabRow = DETAIL.pm_rows.length ? DETAIL.pm_rows[0].row : null;
   renderList();
   renderPM();
-  $("#empty").style.display = "none";
-  $("#pm-view").style.display = "block";
+  showView("pm");
   window.scrollTo(0, 0);
+}
+
+// ---------- Vue 🧩 Sans PM (produits orphelins / simples) ----------
+async function renderOrphans() {
+  ORPHANS = await api("/api/orphans");
+  const list = ORPHANS.orphans;
+  $("#orphans-count2").textContent = "×" + list.length;
+  const thead = $("#orphans-table thead");
+  thead.innerHTML = "<tr><th title=\"Valider la ligne\">✅</th><th class='sticky'>sku</th>" +
+    STATE.pr_hdr.filter(h => h !== "sku").map(h =>
+      `<th class="${h.endsWith("-unit") ? "unit" : ""}" title="${esc(h)}">${esc(h)}</th>`).join("") +
+    "<th>contrôles</th><th></th></tr>";
+  const tbody = $("#orphans-table tbody");
+  tbody.innerHTML = list.map(p => {
+    const warn = (p.checks || []).filter(c => c.severity === "warning").length;
+    return `<tr data-row="${p.row}" class="${p.checks.length ? "has-issues" : ""}">
+      <td class="val-cell"><input type="checkbox" class="val-row" data-sheet="produits" data-key="${esc(p.val_key || valKeyPr(p))}" data-field="__row__"${p.validated ? " checked" : ""} title="Valider définitivement cette ligne"></td>
+      <td class="sticky" data-sku="${esc(fmt(p.values.sku))}" data-field="sku" title="cliquer pour modifier">${esc(fmt(p.values.sku)) || "—"}</td>
+      ${prodTdsHtml(p)}
+      <td class="checks-cell">${p.checks.length
+          ? `<details><summary class="${warn ? "issue" : "info"}">⚠${p.checks.length}</summary>
+             <ul>${p.checks.map(c => `<li class="${c.severity}">${esc(c.msg)}</li>`).join("")}</ul></details>`
+          : '<span class="ok-dot">✓</span>'}</td>
+      <td><button class="mini" data-attach="${p.row}" title="Créer la fiche PM et rattacher ce produit">➕ PM</button>
+          <button class="danger mini" data-del="${p.row}" title="Supprimer le produit">🗑</button></td>
+    </tr>`;
+  }).join("");
+  tbody.querySelectorAll("td[data-field]").forEach(td => td.addEventListener("click", () => startEdit(td)));
+  tbody.querySelectorAll(".val-row").forEach(el => el.addEventListener("change", () => setValidation(el)));
+  tbody.querySelectorAll("button[data-del]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Supprimer le produit ligne " + b.dataset.del + " ?")) return;
+    await api("/api/produit/row/" + b.dataset.del, {method: "DELETE"});
+    await afterMutation();
+    await renderOrphans();
+  }));
+  tbody.querySelectorAll("button[data-attach]").forEach(b => b.addEventListener("click", async () => {
+    const o = ORPHANS.orphans.find(x => x.row == b.dataset.attach);
+    window.__attachRow = +b.dataset.attach;
+    $("#np-cat").value = (o && o.values.categories) || "";
+    const h = $("#np-cat-hint"); if (h) h.textContent = catHintText($("#np-cat").value);
+    $("#modal-newpm").style.display = "flex";
+    $("#np-status").textContent = "Le produit (ligne " + b.dataset.attach + ") sera rattaché à ce nouveau PM.";
+    try { const r = await api("/api/codes/next"); $("#np-code").value = r.next; } catch (e) {}
+  }));
+}
+
+// ---------- Vue ✅ Validation ----------
+async function renderValidation() {
+  if (!VAL) VAL = await api("/api/validation");
+  const s = VAL.summary;
+  const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+  const bar = (a, b) => `<div class="bar"><div class="fill" style="width:${pct(a, b)}%"></div></div>`;
+  $("#val-summary").innerHTML = `<div class="card"><h3>Progression globale</h3>
+    <div class="val-line">Champs PM validés : <b>${s.pm_fields_validated}/${s.pm_fields_total}</b> ${bar(s.pm_fields_validated, s.pm_fields_total)}</div>
+    <div class="val-line">PM entièrement validés : <b>${s.pm_fully_validated}/${s.pm_rows}</b> ${bar(s.pm_fully_validated, s.pm_rows)}</div>
+    <div class="val-line">Produits validés : <b>${s.products_validated}/${s.products_total}</b> ${bar(s.products_validated, s.products_total)}</div>
+    <div class="val-line">Orphelins (sans PM) validés : <b>${s.orphans_validated}/${s.orphans_total}</b> ${bar(s.orphans_validated, s.orphans_total)}</div>
+    <p class="hint">Fichier de validation : <code>${esc(VAL.file || "")}</code> (dans data/, hors xlsx)</p></div>`;
+  const prog = [...VAL.pm_progress].sort((a, b) =>
+    ((a.done === a.total) - (b.done === b.total)) || (b.missing.length - a.missing.length));
+  $("#val-pm-list").innerHTML = `<table class="val-table"><thead><tr><th>PM</th><th>champs validés</th><th>champs restants</th></tr></thead><tbody>` +
+    prog.map(p => `<tr class="${p.total && p.done === p.total ? "val-ok" : ""}">
+      <td><a href="#" data-open="${esc(p.code)}">${esc(p.code)}</a></td>
+      <td>${p.done}/${p.total}</td>
+      <td>${p.missing.length ? p.missing.map(m => `<code class="miss">${esc(m)}</code>`).join(" ") : "✅ tout validé"}</td>
+    </tr>`).join("") + `</tbody></table>`;
+  $("#val-pm-list").querySelectorAll("a[data-open]").forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault(); showView("pm"); openPM(a.dataset.open);
+  }));
+  $("#val-orphans").innerHTML = VAL.orphans.length
+    ? `<table class="val-table"><thead><tr><th>✅</th><th>sku</th><th>parent</th><th>catégories</th></tr></thead><tbody>` +
+      VAL.orphans.map(o => `<tr>
+        <td><input type="checkbox" class="val-row" data-sheet="produits" data-key="${esc(o.key)}" data-field="__row__"${o.validated ? " checked" : ""}></td>
+        <td>${esc(o.sku || ("ligne " + o.row))}</td><td>${esc(o.parent || "(vide)")}</td>
+        <td>${catChipsHtml(o.categories)}</td></tr>`).join("") + `</tbody></table>`
+    : `<p class="hint">Aucun produit orphelin. 🎉</p>`;
+  $("#val-orphans").querySelectorAll(".val-row").forEach(el => el.addEventListener("change", () => setValidation(el)));
 }
 
 function renderPM() {
@@ -194,17 +320,21 @@ function renderPM() {
       <div class="grid">` + STATE.pm_hdr.map(h => {
         const m = STATE.refs && STATE.refs.col_meta[h];
         const lbl = m && m.label ? esc(m.label) + ' <small>' + esc(h) + '</small>' : esc(h);
+        const vk = row.val_key || valKeyPM(row);
+        const vm = row.val || {};
+        const chk = h === "code" ? "" :
+          `<input type="checkbox" class="val-field" data-sheet="PM" data-key="${esc(vk)}" data-field="${esc(h)}"${vm[h] ? " checked" : ""} title="Valider définitivement ce champ">`;
         if (m && m.type === "textarea") {
           return `
         <div class="field wide">
-          <label>${lbl}</label>
+          <label>${lbl}${chk}</label>
           <textarea rows="5" data-pm-row="${row.row}" data-field="${esc(h)}">${esc(fmt(row.values[h]))}</textarea>
         </div>`;
         }
         if (h === "categories") {
           return `
         <div class="field wide">
-          <label>${lbl}</label>
+          <label>${lbl}${chk}</label>
           <input data-pm-row="${row.row}" data-field="${esc(h)}" list="dl-pm-${esc(h)}"
                  value="${esc(fmt(row.values[h]))}">
           <div class="hint cat-hint"></div>
@@ -212,12 +342,13 @@ function renderPM() {
         }
         return `
         <div class="field">
-          <label>${lbl}</label>
+          <label>${lbl}${chk}</label>
           <input data-pm-row="${row.row}" data-field="${esc(h)}" list="dl-pm-${esc(h)}"
                  value="${esc(fmt(row.values[h]))}">
         </div>`; }).join("") + `</div>
       <div class="row-actions"><button id="btn-del-pm-row" class="danger">🗑 Supprimer cette ligne PM</button></div>
       </div>`;
+    fields.querySelectorAll(".val-field").forEach(el => el.addEventListener("change", () => setValidation(el)));
     fields.querySelectorAll("input[data-field='categories']").forEach(inp => {
       const hint = inp.parentElement.querySelector(".cat-hint");
       const upd = () => { if (hint) hint.textContent = catHintText(inp.value); };
@@ -269,11 +400,30 @@ function renderChecks() {
   });
 }
 
+// Cellules éditables d'une ligne produit (partagé fiche PM / vue Sans PM)
+function prodTdsHtml(p) {
+  return STATE.pr_hdr.filter(h => h !== "sku").map(h => {
+    const m = STATE.refs && STATE.refs.col_meta[h];
+    const v = fmt(p.values[h]);
+    const optLabel = m && m.options && v ? m.options[v] : null;
+    const warnCls = (p.checks || []).some(c => c.msg.includes(h)) ? "cell-warn" : "";
+    if (h === "categories") {
+      return `
+        <td class="cat-cell ${warnCls}"
+            data-field="categories" data-raw="${esc(v)}"
+            title="${esc(catHintText(v) ? catHintText(v) + " — " : "")}cliquer pour modifier (codes bruts)">${catChipsHtml(v)}</td>`;
+    }
+    return `
+        <td class="${h.endsWith("-unit") ? "unit" : ""} ${warnCls}"
+            data-field="${esc(h)}" title="${esc(optLabel ? optLabel + " — " : "")}cliquer pour modifier">${esc(v) || '<span class="empty-cell">—</span>'}</td>`;
+  }).join("");
+}
+
 function renderProducts() {
   const d = DETAIL;
   $("#prod-count").textContent = "(" + d.products.length + ")";
   const thead = $("#products-table thead");
-  thead.innerHTML = "<tr><th class='sticky'>sku</th>" +
+  thead.innerHTML = "<tr><th title=\"Valider la ligne\">✅</th><th class='sticky'>sku</th>" +
     STATE.pr_hdr.filter(h => h !== "sku").map(h => {
       const m = STATE.refs && STATE.refs.col_meta[h];
       const label = m ? (m.is_unit ? "unité de " + m.label : m.label) : null;
@@ -286,22 +436,9 @@ function renderProducts() {
     const warn = p.checks.filter(c => c.severity === "warning").length;
     const info = p.checks.length - warn;
     return `<tr data-row="${p.row}" class="${p.checks.length ? "has-issues" : ""}">
+      <td class="val-cell"><input type="checkbox" class="val-row" data-sheet="produits" data-key="${esc(p.val_key || valKeyPr(p))}" data-field="__row__"${p.validated ? " checked" : ""} title="Valider définitivement cette ligne produit"></td>
       <td class="sticky" data-sku="${esc(fmt(p.values.sku))}" data-field="sku" title="cliquer pour modifier">${esc(fmt(p.values.sku)) || "—"}</td>
-      ${STATE.pr_hdr.filter(h => h !== "sku").map(h => {
-        const m = STATE.refs && STATE.refs.col_meta[h];
-        const v = fmt(p.values[h]);
-        const optLabel = m && m.options && v ? m.options[v] : null;
-        const warnCls = p.checks.some(c => c.msg.includes(h)) ? "cell-warn" : "";
-        if (h === "categories") {
-          return `
-        <td class="cat-cell ${warnCls}"
-            data-field="categories" data-raw="${esc(v)}"
-            title="${esc(catHintText(v) ? catHintText(v) + " — " : "")}cliquer pour modifier (codes bruts)">${catChipsHtml(v)}</td>`;
-        }
-        return `
-        <td class="${h.endsWith("-unit") ? "unit" : ""} ${warnCls}"
-            data-field="${esc(h)}" title="${esc(optLabel ? optLabel + " — " : "")}cliquer pour modifier">${esc(v) || '<span class="empty-cell">—</span>'}</td>`;
-      }).join("")}
+      ${prodTdsHtml(p)}
       <td class="checks-cell">${p.checks.length
           ? `<details><summary class="${warn ? "issue" : "info"}">⚠${p.checks.length}</summary>
              <ul>${p.checks.map(c => `<li class="${c.severity}">${esc(c.msg)}</li>`).join("")}</ul></details>`
@@ -312,6 +449,7 @@ function renderProducts() {
   tbody.querySelectorAll("td[data-field]").forEach(td => {
     td.addEventListener("click", () => startEdit(td));
   });
+  tbody.querySelectorAll(".val-row").forEach(el => el.addEventListener("change", () => setValidation(el)));
   tbody.querySelectorAll("button[data-del]").forEach(b => {
     b.addEventListener("click", async () => {
       if (!confirm("Supprimer le produit ligne " + b.dataset.del + " ?")) return;
@@ -514,7 +652,12 @@ $("#ai-apply").addEventListener("click", applyPatch);
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => {
   $("#" + b.dataset.close).style.display = "none";
 }));
+$("#tab-pm").addEventListener("click", () => showView("pm"));
+$("#tab-orphans").addEventListener("click", () => showView("orphans"));
+$("#tab-validation").addEventListener("click", () => showView("validation"));
+
 $("#btn-new-pm").addEventListener("click", async () => {
+  window.__attachRow = null;
   $("#modal-newpm").style.display = "flex";
   $("#np-status").textContent = "";
   try {
@@ -560,10 +703,14 @@ $("#np-submit").addEventListener("click", async () => {
   }
   try {
     const r = await api("/api/pm", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({code, values})});
+      body: JSON.stringify({code, values, attach_row: window.__attachRow || null})});
+    const attached = r.attached_row;
+    window.__attachRow = null;
     $("#modal-newpm").style.display = "none";
     await afterMutation();
+    if (VIEW === "orphans") await renderOrphans();
     openPM(code);
+    if (attached) setStatus("PM " + code + " créé — produit ligne " + attached + " rattaché.");
   } catch (e) { $("#np-status").textContent = "Erreur : " + e.message; }
 });
 

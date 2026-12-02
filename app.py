@@ -46,6 +46,38 @@ refs_loaded = False
 col_meta = {}
 unknown_columns = []
 
+# --- Validation (cases à cocher) : persistée HORS du xlsx, dans data/ ---
+VALIDATION_FILE = os.path.join(DATA_DIR, "validation_%s.json" % os.path.basename(XLSX))
+validation = {"PM": {}, "produits": {}}
+
+
+def val_key(sheet, values, row):
+    """Clé stable de validation : sku (produits) / code PM (PM), avec #row si doublon."""
+    if sheet == "produits":
+        k = s(values.get("sku")).strip()
+        return k or ("row:%d" % row)
+    k = s(values.get("code")).strip()
+    if k:
+        return ("%s#%d" % (k, row)) if len(pm_by_code.get(k, [])) > 1 else k
+    return "row:%d" % row
+
+
+def load_validation():
+    global validation
+    try:
+        with open(VALIDATION_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        validation = {"PM": data.get("PM", {}), "produits": data.get("produits", {})}
+    except Exception:
+        validation = {"PM": {}, "produits": {}}
+
+
+def save_validation():
+    tmp = VALIDATION_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(validation, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, VALIDATION_FILE)
+
 
 def _find_ref(name_part):
     if not os.path.isdir(REFS_DIR):
@@ -624,10 +656,21 @@ def save():
 
 def pm_detail(code):
     rows = pm_by_code.get(code, [])
-    pm_rows_out = [e for e in pm_rows if e["row"] in rows]
-    prods = [{"row": e["row"], "values": e["values"],
-              "checks": product_checks.get(e["row"], [])}
-             for e in pr_rows if s(e["values"].get("parent")) == code]
+    pm_rows_out = []
+    for e in pm_rows:
+        if e["row"] not in rows:
+            continue
+        k = val_key("PM", e["values"], e["row"])
+        pm_rows_out.append(dict(e, val_key=k, val=validation.get("PM", {}).get(k, {})))
+    prods = []
+    for e in pr_rows:
+        if s(e["values"].get("parent")) != code:
+            continue
+        k = val_key("produits", e["values"], e["row"])
+        prods.append({"row": e["row"], "values": e["values"],
+                      "checks": product_checks.get(e["row"], []),
+                      "val_key": k,
+                      "validated": bool(validation.get("produits", {}).get(k, {}).get("__row__"))})
     return {
         "code": code,
         "pm_rows": pm_rows_out,
@@ -714,6 +757,7 @@ def api_pm_create():
     data = request.get_json(force=True)
     code = s(data.get("code"))
     values = data.get("values") or {}
+    attach_row = data.get("attach_row")
     with lock:
         if not code or code in pm_by_code:
             return jsonify({"error": "code vide ou déjà existant"}), 400
@@ -722,9 +766,18 @@ def api_pm_create():
         for f, v in values.items():
             if f in pm_col:
                 pm_ws.cell(row=r, column=pm_col[f]).value = parse_value(v)
+        attached = None
+        if attach_row is not None:
+            try:
+                r2 = int(attach_row)
+            except (TypeError, ValueError):
+                r2 = None
+            if r2 and any(e["row"] == r2 for e in pr_rows) and "parent" in pr_col:
+                pr_ws.cell(row=r2, column=pr_col["parent"]).value = code
+                attached = r2
         scan()
         save()
-        return jsonify({"ok": True, "row": r, "saved_at": last_saved})
+        return jsonify({"ok": True, "row": r, "attached_row": attached, "saved_at": last_saved})
 
 
 @app.route("/api/codes/next")
@@ -864,6 +917,85 @@ def api_pr_create():
         scan()
         save()
         return jsonify({"ok": True, "row": r, "saved_at": last_saved})
+
+
+@app.route("/api/orphans")
+def api_orphans():
+    """Produits simples / orphelins : parent vide ou inconnu dans la feuille PM."""
+    with lock:
+        out = []
+        for e in pr_rows:
+            parent = s(e["values"].get("parent"))
+            if not parent or parent not in pm_by_code:
+                k = val_key("produits", e["values"], e["row"])
+                out.append({"row": e["row"], "values": e["values"],
+                            "checks": product_checks.get(e["row"], []),
+                            "val_key": k,
+                            "validated": bool(validation.get("produits", {}).get(k, {}).get("__row__"))})
+        return jsonify({"orphans": out, "pr_hdr": pr_hdr, "unit_pairs": unit_pairs})
+
+
+@app.route("/api/validation")
+def api_validation():
+    with lock:
+        orphans = []
+        for e in pr_rows:
+            parent = s(e["values"].get("parent"))
+            if not parent or parent not in pm_by_code:
+                k = val_key("produits", e["values"], e["row"])
+                orphans.append({"key": k, "row": e["row"], "sku": s(e["values"].get("sku")),
+                                "parent": parent, "categories": s(e["values"].get("categories")),
+                                "validated": bool(validation.get("produits", {}).get(k, {}).get("__row__")),
+                                "checks": [c["msg"] for c in product_checks.get(e["row"], [])]})
+        pm_prog = []
+        for e in pm_rows:
+            k = val_key("PM", e["values"], e["row"])
+            vm = validation.get("PM", {}).get(k, {})
+            fields = [h for h in pm_hdr if h and h != "code"]
+            pm_prog.append({"key": k, "code": s(e["values"].get("code")), "row": e["row"],
+                            "done": sum(1 for h in fields if vm.get(h)), "total": len(fields),
+                            "missing": [h for h in fields if not vm.get(h)]})
+        nprod = len(pr_rows)
+        nval = sum(1 for e in pr_rows
+                   if validation.get("produits", {}).get(val_key("produits", e["values"], e["row"]), {}).get("__row__"))
+        return jsonify({
+            "map": validation,
+            "orphans": orphans,
+            "pm_progress": pm_prog,
+            "summary": {
+                "products_total": nprod,
+                "products_validated": nval,
+                "orphans_total": len(orphans),
+                "orphans_validated": sum(1 for o in orphans if o["validated"]),
+                "pm_fields_total": sum(p["total"] for p in pm_prog),
+                "pm_fields_validated": sum(p["done"] for p in pm_prog),
+                "pm_fully_validated": sum(1 for p in pm_prog if p["total"] and p["done"] == p["total"]),
+                "pm_rows": len(pm_prog),
+            },
+            "file": os.path.basename(VALIDATION_FILE),
+        })
+
+
+@app.route("/api/validation/set", methods=["POST"])
+def api_validation_set():
+    data = request.get_json(force=True)
+    sheet = s(data.get("sheet"))
+    key = s(data.get("key"))
+    field = s(data.get("field"))
+    value = bool(data.get("value"))
+    if sheet not in ("PM", "produits") or not key or not field:
+        return jsonify({"error": "sheet (PM|produits), key et field requis"}), 400
+    with lock:
+        validation.setdefault(sheet, {})
+        if value:
+            validation[sheet].setdefault(key, {})[field] = True
+        else:
+            validation[sheet].get(key, {}).pop(field, None)
+            if not validation[sheet].get(key):
+                validation[sheet].pop(key, None)
+        save_validation()
+        return jsonify({"ok": True, "map": validation,
+                        "file": os.path.basename(VALIDATION_FILE)})
 
 
 @app.route("/api/checks")
@@ -1080,6 +1212,7 @@ def api_assistant_apply():
 scan()
 load_refs()
 scan()
+load_validation()
 
 if __name__ == "__main__":
     print("Fichier de travail :", XLSX)
