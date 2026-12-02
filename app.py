@@ -473,9 +473,12 @@ def scan():
 
     n = len(pr_rows)
     fixed = {"sku", "categories", "enabled", "family", "parent"}
+    # Champs de niveau PM (présents sur la fiche PM, ou attributs product-model Akeneo comme
+    # EUMKG0130) : hérités du PM par les produits rattachés -> PAS obligatoires sur le produit.
+    pm_level = set(pm_hdr) | {"EUMKG0130-fr_FR"}
     mandatory_pr = [h for h in pr_hdr
                     if h and isinstance(h, str) and not h.endswith("-unit")
-                    and h not in fixed
+                    and h not in fixed and h not in pm_level
                     and sum(1 for e in pr_rows if s(e["values"].get(h))) / max(n, 1) >= 0.9]
 
     distinct_pm = {h: sorted({s(e["values"].get(h)) for e in pm_rows if s(e["values"].get(h))})[:500]
@@ -515,8 +518,14 @@ def product_checks_for(vals):
                            "msg": "%s = %s sans valeur (%s)" % (unit, u, base)})
     for m in mandatory_pr:
         if not s(vals.get(m)):
-            checks.append({"type": "champ_obligatoire_vide", "severity": "warning",
-                           "msg": "Champ obligatoire vide : %s" % m})
+            # si le PM parent a le champ renseigné, le produit l'hérite -> pas d'erreur
+            herite = False
+            if parent in pm_by_code and m in pm_col:
+                pmvals = next(e for e in pm_rows if e["row"] == pm_by_code[parent][0])["values"]
+                herite = bool(s(pmvals.get(m)))
+            if not herite:
+                checks.append({"type": "champ_obligatoire_vide", "severity": "warning",
+                               "msg": "Champ obligatoire vide : %s" % m})
     famv = s(vals.get("family"))
     if famv and families and famv not in families:
         checks.append({"type": "famille_inconnue", "severity": "info",
