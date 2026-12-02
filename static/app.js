@@ -201,38 +201,70 @@ async function openPM(code) {
   window.scrollTo(0, 0);
 }
 
-// ---------- Vue 🧩 Sans PM (produits orphelins / simples) ----------
+// ---------- Vue 🧩 Sans PM (produits orphelins / simples / uniques) ----------
 async function renderOrphans() {
   ORPHANS = await api("/api/orphans");
-  const list = ORPHANS.orphans;
-  $("#orphans-count2").textContent = "×" + list.length;
+  applyOrphFilter();
+}
+
+function applyOrphFilter() {
+  if (!ORPHANS) return;
+  const q = ($("#orph-search").value || "").trim().toLowerCase();
+  const f = $("#orph-filter").value;
+  let list = ORPHANS.orphans;
+  if (f === "nonunique") list = list.filter(p => !p.unique);
+  if (f === "unique") list = list.filter(p => p.unique);
+  if (f === "incomplet") list = list.filter(p => Object.values(p.mandatory || {}).some(v => !v));
+  if (q) list = list.filter(p =>
+    String(p.values.sku || "").toLowerCase().includes(q) ||
+    String(p.values["EUMKG0160-fr_FR"] || "").toLowerCase().includes(q));
+  $("#orphans-count2").textContent = "×" + list.length + " / " + ORPHANS.orphans.length;
   const thead = $("#orphans-table thead");
-  thead.innerHTML = "<tr><th title=\"Valider la ligne\">✅</th><th class='sticky'>sku</th>" +
+  thead.innerHTML = "<tr><th title=\"Valider la ligne\">✅</th><th title=\"Produit unique confirmé : pas besoin de PM\">⭐</th><th title=\"Champs obligatoires du produit unique remplis\">oblig.</th><th class='sticky'>sku</th>" +
     STATE.pr_hdr.filter(h => h !== "sku").map(h =>
       `<th class="${h.endsWith("-unit") ? "unit" : ""}" title="${esc(h)}">${esc(h)}</th>`).join("") +
     "<th>contrôles</th><th></th></tr>";
   const tbody = $("#orphans-table tbody");
   tbody.innerHTML = list.map(p => {
     const warn = (p.checks || []).filter(c => c.severity === "warning").length;
-    return `<tr data-row="${p.row}" class="${p.checks.length ? "has-issues" : ""}">
+    const mand = p.mandatory || {};
+    const mkeys = Object.keys(mand);
+    const mdone = mkeys.filter(k => mand[k]).length;
+    const mmiss = mkeys.filter(k => !mand[k]);
+    return `<tr data-row="${p.row}" class="${p.checks.length ? "has-issues" : ""} ${p.unique ? "is-unique" : ""}">
       <td class="val-cell"><input type="checkbox" class="val-row" data-sheet="produits" data-key="${esc(p.val_key || valKeyPr(p))}" data-field="__row__"${p.validated ? " checked" : ""} title="Valider définitivement cette ligne"></td>
+      <td class="uniq-cell"><input type="checkbox" class="uniq-check" data-sheet="produits" data-key="${esc(p.val_key || valKeyPr(p))}" data-field="__unique__"${p.unique ? " checked" : ""} title="Produit unique confirmé : pas besoin de PM"></td>
+      <td class="mand-cell ${mmiss.length ? "warn" : "ok"}" title="${mmiss.length ? "Manquants : " + mmiss.join(", ") : "Tous les champs obligatoires remplis"}">${mdone}/${mkeys.length}</td>
       <td class="sticky" data-sku="${esc(fmt(p.values.sku))}" data-field="sku" title="cliquer pour modifier">${esc(fmt(p.values.sku)) || "—"}</td>
       ${prodTdsHtml(p)}
       <td class="checks-cell">${p.checks.length
           ? `<details><summary class="${warn ? "issue" : "info"}">⚠${p.checks.length}</summary>
-             <ul>${p.checks.map(c => `<li class="${c.severity}">${esc(c.msg)}</li>`).join("")}</ul></details>`
+             <ul>${p.checks.map(c => `<li class="${c.severity}">${esc(STATE.labels[c.type] || c.type)} — ${esc(c.msg)}</li>`).join("")}</ul></details>`
           : '<span class="ok-dot">✓</span>'}</td>
-      <td><button class="mini" data-attach="${p.row}" title="Créer la fiche PM et rattacher ce produit">➕ PM</button>
-          <button class="danger mini" data-del="${p.row}" title="Supprimer le produit">🗑</button></td>
+      <td>
+        <button class="mini" data-complete="${p.row}" title="Remplir automatiquement EUMKG0160 (casse propre) / EUMKG0120 / EUMKG0130 / EUMKG0030 / EUMKG0040">✨</button>
+        <button class="mini" data-attach="${p.row}" title="Créer la fiche PM et rattacher ce produit">➕ PM</button>
+        <button class="danger mini" data-del="${p.row}" title="Supprimer le produit">🗑</button>
+      </td>
     </tr>`;
   }).join("");
   tbody.querySelectorAll("td[data-field]").forEach(td => td.addEventListener("click", () => startEdit(td)));
-  tbody.querySelectorAll(".val-row").forEach(el => el.addEventListener("change", () => setValidation(el)));
+  tbody.querySelectorAll(".val-row, .uniq-check").forEach(el => el.addEventListener("change", () => setValidation(el)));
   tbody.querySelectorAll("button[data-del]").forEach(b => b.addEventListener("click", async () => {
     if (!confirm("Supprimer le produit ligne " + b.dataset.del + " ?")) return;
     await api("/api/produit/row/" + b.dataset.del, {method: "DELETE"});
     await afterMutation();
     await renderOrphans();
+  }));
+  tbody.querySelectorAll("button[data-complete]").forEach(b => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      const r = await api("/api/produit/row/" + b.dataset.complete + "/completer", {method: "POST"});
+      $("#orph-status").textContent = "Ligne " + b.dataset.complete + " complétée : " +
+        Object.keys(r.changes || {}).join(", ") + (r.saved_at ? " — 💾 " + r.saved_at : "");
+      await afterMutation();
+      await renderOrphans();
+    } catch (e) { $("#orph-status").textContent = "Erreur : " + e.message; b.disabled = false; }
   }));
   tbody.querySelectorAll("button[data-attach]").forEach(b => b.addEventListener("click", async () => {
     const o = ORPHANS.orphans.find(x => x.row == b.dataset.attach);
@@ -244,6 +276,21 @@ async function renderOrphans() {
     try { const r = await api("/api/codes/next"); $("#np-code").value = r.next; } catch (e) {}
   }));
 }
+
+$("#orph-search").addEventListener("input", applyOrphFilter);
+$("#orph-filter").addEventListener("change", applyOrphFilter);
+$("#btn-complete-all").addEventListener("click", async () => {
+  if (!confirm("Remplir automatiquement les champs obligatoires (EUMKG0160/0120/0130/0030/0040) de TOUS les produits sans PM ?")) return;
+  $("#orph-status").textContent = "complétion en cours…";
+  try {
+    const r = await api("/api/produits/completer_uniques", {method: "POST"});
+    $("#orph-status").textContent = r.lignes + " lignes complétées — " +
+      Object.entries(r.champs || {}).map(([k, v]) => k + " ×" + v).join(", ") +
+      (r.saved_at ? " — 💾 " + r.saved_at : "");
+    await afterMutation();
+    await renderOrphans();
+  } catch (e) { $("#orph-status").textContent = "Erreur : " + e.message; }
+});
 
 // ---------- Vue ✅ Validation ----------
 async function renderValidation() {

@@ -78,10 +78,23 @@
     </div>
     <div id="orphans-view" style="display:none">
       <div class="view-head">
-        <h2>🧩 Produits sans PM <span id="orphans-count2" class="tag"></span></h2>
-        <p class="hint">Produits dont le <code>parent</code> est vide ou inconnu dans la feuille PM (produits simples).
-        Cliquez sur une cellule pour l'éditer (autosave), cochez ✅ pour valider la ligne,
-        ou utilisez <b>➕ PM</b> pour créer la fiche PM et y rattacher le produit.</p>
+        <h2>🧩 Produits sans PM (produits simples / uniques) <span id="orphans-count2" class="tag"></span></h2>
+        <p class="hint">Produits dont le <code>parent</code> est vide ou inconnu dans la feuille PM — ce n'est <b>pas une erreur</b>
+        si le produit n'a aucun variant : cochez alors <b>⭐ unique</b> pour le confirmer.
+        Cliquez sur une cellule pour l'éditer (autosave), ✅ pour valider la ligne,
+        <b>✨</b> pour remplir automatiquement les champs obligatoires du produit unique
+        (EUMKG0160 en casse propre, EUMKG0120/0130/0030 génériques, EUMKG0040), ou <b>➕ PM</b> pour créer la fiche PM et y rattacher le produit.</p>
+      </div>
+      <div class="orph-toolbar">
+        <input id="orph-search" type="search" placeholder="Rechercher un SKU ou un nom…">
+        <select id="orph-filter">
+          <option value="all">Tous</option>
+          <option value="nonunique">Sans ⭐ unique</option>
+          <option value="unique">⭐ Uniques confirmés</option>
+          <option value="incomplet">Obligatoires manquants</option>
+        </select>
+        <button id="btn-complete-all">✨ Compléter tous les produits simples</button>
+        <span id="orph-status" class="hint"></span>
       </div>
       <div id="orphans-wrap">
         <table id="orphans-table">

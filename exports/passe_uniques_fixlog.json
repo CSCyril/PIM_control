@@ -1,0 +1,89 @@
+{
+ "colonnes_ajoutees": [
+  "EUMKG0120-fr_FR",
+  "EUMKG0030-fr_FR",
+  "EUMKG0040-fr_FR"
+ ],
+ "produits_uniques_traites": 1884,
+ "champs": {
+  "EUMKG0120-fr_FR": 1884,
+  "EUMKG0030-fr_FR": 1884,
+  "EUMKG0040-fr_FR": 1884,
+  "EUMKG0160-fr_FR (casse)": 1268,
+  "EUMKG0130-fr_FR": 1856
+ },
+ "exemples": [
+  {
+   "sku": "LD_00002409",
+   "avant": "Pare-gravier 3 faces 200x200 H70",
+   "apres": "Pare-gravier 3 faces 200x200 H70",
+   "generique": "Pare-gravier 3 faces 200x200 H70"
+  },
+  {
+   "sku": "LD_00005459",
+   "avant": "Pare-gravier 3 faces 200x200 H70",
+   "apres": "Pare-gravier 3 faces 200x200 H70",
+   "generique": "Pare-gravier 3 faces 200x200 H70"
+  },
+  {
+   "sku": "LD_00003386",
+   "avant": "Cartouche PU sable",
+   "apres": "Cartouche PU sable",
+   "generique": "Cartouche PU sable"
+  },
+  {
+   "sku": "LD_00003771",
+   "avant": "Knauf Hysoldrain 40 mm",
+   "apres": "Knauf Hysoldrain 40 mm",
+   "generique": "Knauf Hysoldrain 40 mm"
+  },
+  {
+   "sku": "LD_00003840",
+   "avant": "Bande ourlet alu Ø 125 - 2 m",
+   "apres": "Bande ourlet alu Ø 125 - 2 m",
+   "generique": "Bande ourlet alu"
+  },
+  {
+   "sku": "LD_00004537",
+   "avant": "FASTOVIS 4.8X22 (PAR 100)",
+   "apres": "FASTOVIS 4.8X22 (PAR 100)",
+   "generique": "FASTOVIS 4.8X22 (PAR"
+  },
+  {
+   "sku": "LD_00004606",
+   "avant": "FASTOVIS 5.5X28 APAT+VULCA",
+   "apres": "FASTOVIS 5.5X28 Apat+vulca",
+   "generique": "FASTOVIS 5.5X28 Apat+vulca"
+  },
+  {
+   "sku": "LD_00004591",
+   "avant": "ZACROVIS 12 6.3X22 RAL STANDARD",
+   "apres": "ZACROVIS 12 6.3X22 RAL Standard",
+   "generique": "ZACROVIS 12 6.3X22 RAL Standard"
+  },
+  {
+   "sku": "LD_00004683",
+   "avant": "COLORVIS 4 TH8 5.5*32 RAL 9010",
+   "apres": "COLORVIS 4 TH8 5.5*32 RAL 9010",
+   "generique": "COLORVIS 4 TH8"
+  },
+  {
+   "sku": "LD_00005409",
+   "avant": "SR Multitape FPO 170 RAL 7040 15m",
+   "apres": "SR Multitape FPO 170 RAL 7040 15m",
+   "generique": "SR Multitape FPO"
+  },
+  {
+   "sku": "LD_00005502",
+   "avant": "EPDM ROULEAU JETABLE A COLLE 22CM",
+   "apres": "EPDM ROULEAU JETABLE A COLLE 22CM",
+   "generique": "EPDM ROULEAU JETABLE A COLLE"
+  },
+  {
+   "sku": "LD_00006018",
+   "avant": "EPDM SURE SEAL MENBRANE PRETAPE 1.2MM 3.05X30.5M",
+   "apres": "EPDM SURE SEAL Menbrane Pretape 1.2MM 3.05X30.5M",
+   "generique": "EPDM SURE SEAL Menbrane Pretape 1.2MM"
+  }
+ ]
+}

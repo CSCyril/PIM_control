@@ -376,6 +376,7 @@ LABELS = {
     "option_invalide": "Valeur d'option inconnue du dictionnaire Akeneo",
     "famille_inconnue": "Famille non déclarée dans le dictionnaire des familles",
     "categorie_inconnue": "Catégorie hors de l'arbre arbo_akeneo.xlsx",
+    "produit_unique": "Produit simple (unique) confirmé — pas besoin de PM",
     "family_variant_non_reference": "family_variant absent de la LINKINGTABLE Akeneo",
     "attribut_inconnu": "Colonne du fichier PIM sans attribut correspondant dans le dictionnaire",
 }
@@ -490,8 +491,15 @@ def product_checks_for(vals):
     parent = s(vals.get("parent"))
     sku = s(vals.get("sku"))
     if not parent or parent not in pm_by_code:
-        checks.append({"type": "parent_sans_pm", "severity": "warning",
-                       "msg": "Parent « %s » introuvable dans la feuille PM" % (parent or "(vide)")})
+        ukey = val_key("produits", vals, 0)
+        if validation.get("produits", {}).get(ukey, {}).get("__unique__"):
+            checks.append({"type": "produit_unique", "severity": "info",
+                           "msg": "Produit simple (unique) confirmé — pas besoin de PM (parent « %s » vide)"
+                                  % (parent or "(vide)")})
+        else:
+            checks.append({"type": "parent_sans_pm", "severity": "warning",
+                           "msg": "Parent « %s » introuvable dans la feuille PM (ou case « unique » à cocher)"
+                                  % (parent or "(vide)")})
     if sku and len(pr_by_sku.get(sku, [])) > 1:
         checks.append({"type": "sku_doublon", "severity": "warning",
                        "msg": "SKU présent %d fois dans la feuille produits" % len(pr_by_sku[sku])})
@@ -919,20 +927,147 @@ def api_pr_create():
         return jsonify({"ok": True, "row": r, "saved_at": last_saved})
 
 
+MANDATORY_UNIQUE = ["EUMKG0160-fr_FR", "EUMKG0120-fr_FR", "EUMKG0130-fr_FR",
+                    "EUMKG0030-fr_FR", "EUMKG0040-fr_FR"]
+_UNIQ_COLS = ("EUMKG0120-fr_FR", "EUMKG0030-fr_FR", "EUMKG0040-fr_FR")
+_UNITS = {"MM": "mm", "CM": "cm", "ML": "ml", "M2": "m²", "M3": "m³", "KG": "kg", "G": "g",
+          "M": "m", "L": "l", "W": "w", "H": "h"}
+_ACRO = {"PVC", "RAL", "NCS", "PET", "PU", "EPDM", "ABS", "PP", "PE", "PS", "EVA", "SBR",
+         "POM", "PTFE", "PA", "PC", "PMMA", "INOX", "SPIT", "HD", "BP", "HT", "XL", "XXL",
+         "XS", "S", "M", "L", "TVA", "ECO", "PRO", "MAX", "MIN", "DIAM"}
+_RE_SIZE = re.compile(r"^(XS|S|M|L|XL|XXL|UNIQUE|T\d{2}|\d{2,3})$")
+_RE_DIM = re.compile(r"^\d+(?:[.,]\d+)?\s*(MM|CM|M|ML)?$")
+_upper_words_cache = None
+
+
+def _norm_upper(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(t or "")).encode("ascii", "ignore").decode().upper()
+    return " ".join(re.sub(r"[^A-Z0-9 ]+", " ", t).split())
+
+
+def _upper_words():
+    """Mots en capitales dfférenciés (marques) appris des noms en casse mixte."""
+    global _upper_words_cache
+    if _upper_words_cache is not None:
+        return _upper_words_cache
+    out = set()
+    for e in pr_rows:
+        name = s(e["values"].get("EUMKG0160-fr_FR"))
+        if not name or name == name.upper() or name == name.lower():
+            continue
+        for w in name.split():
+            u = _norm_upper(w)
+            if len(u) >= 3 and u == u.upper() and u.isalpha():
+                out.add(u)
+    _upper_words_cache = out
+    return out
+
+
+def _proper_case(name):
+    uw = _upper_words()
+    out = []
+    for w in s(name).split():
+        u = _norm_upper(w)
+        if not u:
+            out.append(w)
+            continue
+        if any(ch.isdigit() for ch in w):
+            out.append(w)
+        elif u in _UNITS:
+            out.append(_UNITS[u])
+        elif u in _ACRO or (u in uw and len(u) >= 3):
+            out.append(w)
+        elif u.upper() == u and len(u) <= 4:
+            out.append(u)
+        else:
+            out.append(w[:1].upper() + w[1:].lower())
+    return " ".join(out)
+
+
+def _stem_generic(name):
+    """Tronc générique : nom sans les tokens de variante en fin (taille, RAL, dims)."""
+    ntoks = _norm_upper(name).split()
+    work = list(ntoks)
+    while work:
+        t = work[-1]
+        if re.fullmatch(r"\d{4}", t) and len(work) >= 2 and work[-2] == "RAL":
+            work.pop(); work.pop(); continue
+        if t == "RAL":
+            work.pop(); continue
+        if _RE_SIZE.match(t) or _RE_DIM.match(t):
+            work.pop(); continue
+        break
+    if not work:
+        return ""
+    stem = []
+    si = 0
+    for w in s(name).split():
+        wt = _norm_upper(w).split()
+        if wt and all(si + k < len(work) and work[si + k] == t for k, t in enumerate(wt)):
+            stem.append(w)
+            si += len(wt)
+        else:
+            break
+    return " ".join(stem) if stem else " ".join(work)
+
+
+def _ensure_unique_cols():
+    """Ajoute EUMKG0120/0030/0040 à la feuille produits si absentes (attributs produit des simples)."""
+    added = []
+    for h in _UNIQ_COLS:
+        if h not in pr_col:
+            pr_ws.cell(row=1, column=pr_ws.max_column + 1).value = h
+            added.append(h)
+    if added:
+        scan()
+    return added
+
+
+def complete_unique_row(r):
+    """Remplit les champs obligatoires d'un produit simple (ligne produits r)."""
+    vals = {h: pr_ws.cell(row=r, column=pr_col[h]).value for h in pr_hdr}
+    name = s(vals.get("EUMKG0160-fr_FR"))
+    if not name:
+        return {}
+    changes = {}
+    pc = _proper_case(name)
+    if pc != name:
+        changes["EUMKG0160-fr_FR"] = pc
+    stem = _stem_generic(name)
+    generic = _proper_case(stem) if stem else pc
+    for h in ("EUMKG0120-fr_FR", "EUMKG0030-fr_FR"):
+        if h in pr_col and not s(vals.get(h)):
+            changes[h] = generic
+    if "EUMKG0130-fr_FR" in pr_col and not s(vals.get("EUMKG0130-fr_FR")):
+        changes["EUMKG0130-fr_FR"] = generic
+    if "EUMKG0040-fr_FR" in pr_col and not s(vals.get("EUMKG0040-fr_FR")):
+        changes["EUMKG0040-fr_FR"] = pc
+    for h, v in changes.items():
+        pr_ws.cell(row=r, column=pr_col[h]).value = v
+    return changes
+
+
+def _orphan_entry(e):
+    k = val_key("produits", e["values"], e["row"])
+    vm = validation.get("produits", {}).get(k, {})
+    mand = {h: bool(s(e["values"].get(h))) for h in MANDATORY_UNIQUE if h in pr_hdr}
+    return {"row": e["row"], "values": e["values"],
+            "checks": product_checks.get(e["row"], []),
+            "val_key": k,
+            "validated": bool(vm.get("__row__")),
+            "unique": bool(vm.get("__unique__")),
+            "mandatory": mand}
+
+
 @app.route("/api/orphans")
 def api_orphans():
     """Produits simples / orphelins : parent vide ou inconnu dans la feuille PM."""
     with lock:
-        out = []
-        for e in pr_rows:
-            parent = s(e["values"].get("parent"))
-            if not parent or parent not in pm_by_code:
-                k = val_key("produits", e["values"], e["row"])
-                out.append({"row": e["row"], "values": e["values"],
-                            "checks": product_checks.get(e["row"], []),
-                            "val_key": k,
-                            "validated": bool(validation.get("produits", {}).get(k, {}).get("__row__"))})
-        return jsonify({"orphans": out, "pr_hdr": pr_hdr, "unit_pairs": unit_pairs})
+        out = [_orphan_entry(e) for e in pr_rows
+               if not s(e["values"].get("parent")) or s(e["values"].get("parent")) not in pm_by_code]
+        return jsonify({"orphans": out, "pr_hdr": pr_hdr, "unit_pairs": unit_pairs,
+                        "mandatory_unique": MANDATORY_UNIQUE})
 
 
 @app.route("/api/validation")
@@ -946,6 +1081,7 @@ def api_validation():
                 orphans.append({"key": k, "row": e["row"], "sku": s(e["values"].get("sku")),
                                 "parent": parent, "categories": s(e["values"].get("categories")),
                                 "validated": bool(validation.get("produits", {}).get(k, {}).get("__row__")),
+                                "unique": bool(validation.get("produits", {}).get(k, {}).get("__unique__")),
                                 "checks": [c["msg"] for c in product_checks.get(e["row"], [])]})
         pm_prog = []
         for e in pm_rows:
@@ -976,6 +1112,41 @@ def api_validation():
         })
 
 
+@app.route("/api/produit/row/<int:r>/completer", methods=["POST"])
+def api_complete_row(r):
+    """Remplit les champs obligatoires (EUMKG0160/0120/0130/0030/0040) d'un produit simple."""
+    with lock:
+        if not any(e["row"] == r for e in pr_rows):
+            return jsonify({"error": "ligne introuvable"}), 404
+        added = _ensure_unique_cols()
+        changes = complete_unique_row(r)
+        scan()
+        save()
+        return jsonify({"ok": True, "changes": changes, "cols_ajoutees": added,
+                        "saved_at": last_saved})
+
+
+@app.route("/api/produits/completer_uniques", methods=["POST"])
+def api_complete_uniques():
+    """Complète en masse tous les produits sans parent (produits uniques)."""
+    with lock:
+        added = _ensure_unique_cols()
+        n = 0
+        champs = {}
+        for e in pr_rows:
+            if s(e["values"].get("parent")):
+                continue
+            ch = complete_unique_row(e["row"])
+            if ch:
+                n += 1
+                for k in ch:
+                    champs[k] = champs.get(k, 0) + 1
+        scan()
+        save()
+        return jsonify({"ok": True, "lignes": n, "champs": champs,
+                        "cols_ajoutees": added, "saved_at": last_saved})
+
+
 @app.route("/api/validation/set", methods=["POST"])
 def api_validation_set():
     data = request.get_json(force=True)
@@ -994,6 +1165,7 @@ def api_validation_set():
             if not validation[sheet].get(key):
                 validation[sheet].pop(key, None)
         save_validation()
+        compute_checks()  # ex. case « unique » : parent_sans_pm -> produit_unique
         return jsonify({"ok": True, "map": validation,
                         "file": os.path.basename(VALIDATION_FILE)})
 
