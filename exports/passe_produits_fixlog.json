@@ -1,0 +1,716 @@
+{
+ "champs_remplis": {
+  "EUINF0240": 369,
+  "EUINF0240-unit": 369,
+  "EUINF0250": 90,
+  "EUINF0260": 40,
+  "EUINF0250-unit": 90,
+  "EUINF0260-unit": 40,
+  "EUINF0290": 5,
+  "EUINF0140": 6,
+  "EUINF0140-unit": 6,
+  "EUINF0110": 8,
+  "family": 681,
+  "categories": 680
+ },
+ "pm_crees": [
+  {
+   "code": "NSPLD386",
+   "family_variant": "FAM007_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 7,
+   "titre": "Pantalon De Travail Freeflex T",
+   "skus": [
+    "LD_00019798",
+    "LD_00019799",
+    "LD_00019800",
+    "LD_00019801",
+    "LD_00020238",
+    "LD_00020239",
+    "LD_00020240"
+   ]
+  },
+  {
+   "code": "NSPLD387",
+   "family_variant": "FAM005_EUINF0233",
+   "axes": [
+    "EUINF0233"
+   ],
+   "n": 5,
+   "titre": "Belvis 4 Tx20/tb12 Tx20/tb12",
+   "skus": [
+    "LD_00004902",
+    "LD_00021530",
+    "LD_00021531",
+    "LD_00021532",
+    "LD_00021533"
+   ]
+  },
+  {
+   "code": "NSPLD388",
+   "family_variant": "FAM005_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 3,
+   "titre": "Douille Monobloc",
+   "skus": [
+    "LD_00004687",
+    "LD_00004841",
+    "LD_00004842"
+   ]
+  },
+  {
+   "code": "NSPLD389",
+   "family_variant": "FAM005_EUINF0233",
+   "axes": [
+    "EUINF0233"
+   ],
+   "n": 3,
+   "titre": "Zacrovis Bois Th12 2c 6.5x100 6.5x100",
+   "skus": [
+    "LD_00004719",
+    "LD_00021795",
+    "LD_00021796"
+   ]
+  },
+  {
+   "code": "NSPLD390",
+   "family_variant": "FAM006_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 3,
+   "titre": "5 Paires Bouchon De Remplacement À Mémoire De Forme",
+   "skus": [
+    "LD_00009390",
+    "LD_00009391",
+    "LD_00009392"
+   ]
+  },
+  {
+   "code": "NSPLD391",
+   "family_variant": "FAM007_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 3,
+   "titre": "5 Paires Bouchon De Remplacement Silicone",
+   "skus": [
+    "LD_00009393",
+    "LD_00009394",
+    "LD_00009395"
+   ]
+  },
+  {
+   "code": "NSPLD392",
+   "family_variant": "FAM001_EUINF0233_EUINF0240_EUINF0250_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Porte Dalle Orange",
+   "skus": [
+    "LD_00004078",
+    "LD_00004079"
+   ]
+  },
+  {
+   "code": "NSPLD393",
+   "family_variant": "FAM007_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Pinceau Plat Eco",
+   "skus": [
+    "LD_00004103",
+    "LD_00017227"
+   ]
+  },
+  {
+   "code": "NSPLD394",
+   "family_variant": "FAM001_EUINF0233_EUINF0240_EUINF0250_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Axter Hyperflex Ep Droite Pvc",
+   "skus": [
+    "LD_00004446",
+    "LD_00005803"
+   ]
+  },
+  {
+   "code": "NSPLD395",
+   "family_variant": "FAM001_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Axter Hyrene 25/25 25/25 Ts Rl",
+   "skus": [
+    "LD_00004452",
+    "LD_00014824"
+   ]
+  },
+  {
+   "code": "NSPLD396",
+   "family_variant": "FAM005_EUINF0233",
+   "axes": [
+    "EUINF0233"
+   ],
+   "n": 2,
+   "titre": "Zacrovis 12 Th12 2c",
+   "skus": [
+    "LD_00004689",
+    "LD_00019171"
+   ]
+  },
+  {
+   "code": "NSPLD397",
+   "family_variant": "FAM005_EUINF0233",
+   "axes": [
+    "EUINF0233"
+   ],
+   "n": 2,
+   "titre": "Zacrovis Bois 6,5x100 6,5x100",
+   "skus": [
+    "LD_00004718",
+    "LD_00004903"
+   ]
+  },
+  {
+   "code": "NSPLD398",
+   "family_variant": "FAM004_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Pistolet Air Chaud Réf.4600",
+   "skus": [
+    "LD_00005182",
+    "LD_00006036"
+   ]
+  },
+  {
+   "code": "NSPLD399",
+   "family_variant": "FAM005_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Embout De Vissage Pour Etancoplast Lg",
+   "skus": [
+    "LD_00005395",
+    "LD_00005401"
+   ]
+  },
+  {
+   "code": "NSPLD400",
+   "family_variant": "FAM006_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Flex Set De 25 Embouts Db Bulk",
+   "skus": [
+    "LD_00005533",
+    "LD_00010721"
+   ]
+  },
+  {
+   "code": "NSPLD401",
+   "family_variant": "FAM006_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Flex Disque Diamant A Tronconner Segment",
+   "skus": [
+    "LD_00005568",
+    "LD_00005569"
+   ]
+  },
+  {
+   "code": "NSPLD402",
+   "family_variant": "FAM006_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Flex Disque Diamant A Tronconner Segment Laser Premium Diam",
+   "skus": [
+    "LD_00005571",
+    "LD_00005572"
+   ]
+  },
+  {
+   "code": "NSPLD403",
+   "family_variant": "FAM007_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Alsan Seau Melangeur",
+   "skus": [
+    "LD_00007967",
+    "LD_00007970"
+   ]
+  },
+  {
+   "code": "NSPLD404",
+   "family_variant": "FAM007_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Chaussure Saga3 S3s Noire",
+   "skus": [
+    "LD_00008751",
+    "LD_00008752"
+   ]
+  },
+  {
+   "code": "NSPLD405",
+   "family_variant": "FAM004_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Disque Speedcross Extreme Hudd",
+   "skus": [
+    "LD_00009138",
+    "LD_00009139"
+   ]
+  },
+  {
+   "code": "NSPLD406",
+   "family_variant": "FAM004_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Disque Speedcross Dhti",
+   "skus": [
+    "LD_00009140",
+    "LD_00009141"
+   ]
+  },
+  {
+   "code": "NSPLD407",
+   "family_variant": "FAM006_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Gants Hi-dex Hi-dex Anti-coupure Anti-coupure 3/c 3/c",
+   "skus": [
+    "LD_00009365",
+    "LD_00009366"
+   ]
+  },
+  {
+   "code": "NSPLD408",
+   "family_variant": "FAM006_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Gants Chimique",
+   "skus": [
+    "LD_00009371",
+    "LD_00009372"
+   ]
+  },
+  {
+   "code": "NSPLD409",
+   "family_variant": "FAM006_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Gants Hiver Anti-coupure Anti-coupure 1/a 1/a",
+   "skus": [
+    "LD_00009373",
+    "LD_00009374"
+   ]
+  },
+  {
+   "code": "NSPLD410",
+   "family_variant": "FAM006_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Flex Ventouse Electrique Sans Fil 18v Grabo Ref",
+   "skus": [
+    "LD_00012032",
+    "LD_00012033"
+   ]
+  },
+  {
+   "code": "NSPLD411",
+   "family_variant": "FAM006_EUINF0290",
+   "axes": [
+    "EUINF0290"
+   ],
+   "n": 2,
+   "titre": "Gant Anti-coupure Anti-coupure 3c",
+   "skus": [
+    "LD_00017635",
+    "LD_00017636"
+   ]
+  },
+  {
+   "code": "NSPLD412",
+   "family_variant": "FAM007_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Bobine Prélaquée 72/100 72/100 De 1220 Gris",
+   "skus": [
+    "LD_00018772",
+    "LD_00020513"
+   ]
+  },
+  {
+   "code": "NSPLD413",
+   "family_variant": "FAM001_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Caisse De Stockage Lisse",
+   "skus": [
+    "LD_00019409",
+    "LD_00019410"
+   ]
+  },
+  {
+   "code": "NSPLD414",
+   "family_variant": "FAM007_EUINF0240",
+   "axes": [
+    "EUINF0240"
+   ],
+   "n": 2,
+   "titre": "Pince A Bac Acier",
+   "skus": [
+    "LD_00019417",
+    "LD_00019418"
+   ]
+  }
+ ],
+ "groupes_ignores_doublons": [
+  {
+   "stem": "PARE GRAVIER 3 FACES 200X200 H70",
+   "n": 2,
+   "skus": [
+    "LD_00002409",
+    "LD_00005459"
+   ]
+  },
+  {
+   "stem": "ADHESIF ORANGE",
+   "n": 2,
+   "skus": [
+    "LD_00003018",
+    "LD_00003962"
+   ]
+  },
+  {
+   "stem": "CORDEAU COTON CABLE",
+   "n": 2,
+   "skus": [
+    "LD_00003031",
+    "LD_00005233"
+   ]
+  },
+  {
+   "stem": "SERPILLERE DOUBLE",
+   "n": 2,
+   "skus": [
+    "LD_00003039",
+    "LD_00004254"
+   ]
+  },
+  {
+   "stem": "CASQUE ANTI BRUIT",
+   "n": 2,
+   "skus": [
+    "LD_00003043",
+    "LD_00003180"
+   ]
+  },
+  {
+   "stem": "CHIFFON TRICOT EXTRA CLAIR 10KG",
+   "n": 2,
+   "skus": [
+    "LD_00003083",
+    "LD_00004251"
+   ]
+  },
+  {
+   "stem": "COMBINAISON JETABLE",
+   "n": 2,
+   "skus": [
+    "LD_00003084",
+    "LD_00003085"
+   ]
+  },
+  {
+   "stem": "CISEAU MEMBRANE PVC",
+   "n": 2,
+   "skus": [
+    "LD_00004072",
+    "LD_00004368"
+   ]
+  },
+  {
+   "stem": "BOMBE GALVA",
+   "n": 2,
+   "skus": [
+    "LD_00004096",
+    "LD_00004616"
+   ]
+  },
+  {
+   "stem": "POMPE A EAU SERPILLERE SIMO",
+   "n": 2,
+   "skus": [
+    "LD_00004124",
+    "LD_00004125"
+   ]
+  },
+  {
+   "stem": "PRISE ETANCH MALE",
+   "n": 2,
+   "skus": [
+    "LD_00004315",
+    "LD_00004316"
+   ]
+  },
+  {
+   "stem": "TUYAU PREMONTE DIAM 6 3 LG",
+   "n": 2,
+   "skus": [
+    "LD_00004362",
+    "LD_00015641"
+   ]
+  },
+  {
+   "stem": "PINCE ETAU PLATEAUX",
+   "n": 2,
+   "skus": [
+    "LD_00004367",
+    "LD_00004370"
+   ]
+  },
+  {
+   "stem": "DOUILLE MONOBLOC AIMANTEE 6 PANS DE",
+   "n": 2,
+   "skus": [
+    "LD_00004581",
+    "LD_00004844"
+   ]
+  },
+  {
+   "stem": "ZACROVIS BOIS 6 5X180",
+   "n": 2,
+   "skus": [
+    "LD_00004619",
+    "LD_00012625"
+   ]
+  },
+  {
+   "stem": "ALSAN 150 BALCON EN 5 KG",
+   "n": 2,
+   "skus": [
+    "LD_00021045",
+    "LD_00021905"
+   ]
+  }
+ ],
+ "exemples_pm": [
+  {
+   "code": "NSPLD386",
+   "titre": "Pantalon De Travail Freeflex T",
+   "axes": [
+    "EUINF0290"
+   ],
+   "noms": [
+    "PANTALON DE TRAVAIL FREEFLEX T 46",
+    "PANTALON DE TRAVAIL FREEFLEX T 48",
+    "PANTALON DE TRAVAIL FREEFLEX T 50",
+    "PANTALON DE TRAVAIL FREEFLEX T 52",
+    "PANTALON DE TRAVAIL FREEFLEX T 54",
+    "PANTALON DE TRAVAIL FREEFLEX T 56"
+   ]
+  },
+  {
+   "code": "NSPLD387",
+   "titre": "Belvis 4 Tx20/tb12 Tx20/tb12",
+   "axes": [
+    "EUINF0233"
+   ],
+   "noms": [
+    "BELVIS 4 TX20/TB12 5.5*25 RAL 9005",
+    "BELVIS 4 TX20/TB12 5.5*25 RAL 9006",
+    "BELVIS 4 TX20/TB12 5.5*25 RAL 7037",
+    "BELVIS 4 TX20/TB12 5.5*25 RAL 7035",
+    "BELVIS 4 TX20/TB12 5.5*25 RAL 7022"
+   ]
+  },
+  {
+   "code": "NSPLD388",
+   "titre": "Douille Monobloc",
+   "axes": [
+    "EUINF0290"
+   ],
+   "noms": [
+    "DOUILLE MONOBLOC 010 1/4",
+    "DOUILLE MONOBLOC 012 1/4",
+    "DOUILLE MONOBLOC 013 1/4"
+   ]
+  },
+  {
+   "code": "NSPLD389",
+   "titre": "Zacrovis Bois Th12 2c 6.5x100 6.5x100",
+   "axes": [
+    "EUINF0233"
+   ],
+   "noms": [
+    "ZACROVIS BOIS TH12 2C 6.5x100 <RAL 9006>",
+    "ZACROVIS BOIS TH12 2C 6.5x100 <RAL 9005>",
+    "ZACROVIS BOIS TH12 2C 6.5x100 <RAL 7022>"
+   ]
+  },
+  {
+   "code": "NSPLD390",
+   "titre": "5 Paires Bouchon De Remplacement À Mémoire De Forme",
+   "axes": [
+    "EUINF0290"
+   ],
+   "noms": [
+    "5 PAIRES BOUCHON DE REMPLACEMENT À MÉMOIRE DE FORME L",
+    "5 PAIRES BOUCHON DE REMPLACEMENT À MÉMOIRE DE FORME M",
+    "5 PAIRES BOUCHON DE REMPLACEMENT À MÉMOIRE DE FORME S"
+   ]
+  },
+  {
+   "code": "NSPLD391",
+   "titre": "5 Paires Bouchon De Remplacement Silicone",
+   "axes": [
+    "EUINF0290"
+   ],
+   "noms": [
+    "5 PAIRES BOUCHON DE REMPLACEMENT SILICONE L",
+    "5 PAIRES BOUCHON DE REMPLACEMENT SILICONE M",
+    "5 PAIRES BOUCHON DE REMPLACEMENT SILICONE S"
+   ]
+  },
+  {
+   "code": "NSPLD392",
+   "titre": "Porte Dalle Orange",
+   "axes": [
+    "EUINF0290"
+   ],
+   "noms": [
+    "PORTE DALLE ORANGE  300/500",
+    "PORTE DALLE orange (30-70cm)"
+   ]
+  },
+  {
+   "code": "NSPLD393",
+   "titre": "Pinceau Plat Eco",
+   "axes": [
+    "EUINF0240"
+   ],
+   "noms": [
+    "PINCEAU PLAT ECO 40MM",
+    "PINCEAU PLAT ECO 70MM"
+   ]
+  },
+  {
+   "code": "NSPLD394",
+   "titre": "Axter Hyperflex Ep Droite Pvc",
+   "axes": [
+    "EUINF0290"
+   ],
+   "noms": [
+    "AXTER HYPERFLEX EP DROITE PVC 073/600",
+    "AXTER HYPERFLEX EP DROITE PVC 093/600"
+   ]
+  },
+  {
+   "code": "NSPLD395",
+   "titre": "Axter Hyrene 25/25 25/25 Ts Rl",
+   "axes": [
+    "EUINF0240"
+   ],
+   "noms": [
+    "AXTER HYRENE 25/25 TS RL 7M",
+    "AXTER HYRENE 25/25 TS RL 10M"
+   ]
+  },
+  {
+   "code": "NSPLD396",
+   "titre": "Zacrovis 12 Th12 2c",
+   "axes": [
+    "EUINF0233"
+   ],
+   "noms": [
+    "ZACROVIS 12 TH12 2C 5.5*85 RAL 7016",
+    "ZACROVIS 12 TH12 2C 5.5*85 RAL 5008"
+   ]
+  },
+  {
+   "code": "NSPLD397",
+   "titre": "Zacrovis Bois 6,5x100 6,5x100",
+   "axes": [
+    "EUINF0233"
+   ],
+   "noms": [
+    "ZACROVIS BOIS 6,5X100 RAL 9010",
+    "ZACROVIS BOIS 6.5X100 RAL 8012"
+   ]
+  },
+  {
+   "code": "NSPLD398",
+   "titre": "Pistolet Air Chaud Réf.4600",
+   "axes": [
+    "EUINF0240"
+   ],
+   "noms": [
+    "PISTOLET AIR CHAUD réf.4600",
+    "PISTOLET AIR CHAUD réf.2020"
+   ]
+  },
+  {
+   "code": "NSPLD399",
+   "titre": "Embout De Vissage Pour Etancoplast Lg",
+   "axes": [
+    "EUINF0240"
+   ],
+   "noms": [
+    "EMBOUT DE VISSAGE POUR ETANCOPLAST LG 130MM",
+    "EMBOUT DE VISSAGE POUR ETANCOPLAST LG 180MM"
+   ]
+  },
+  {
+   "code": "NSPLD400",
+   "titre": "Flex Set De 25 Embouts Db Bulk",
+   "axes": [
+    "EUINF0290"
+   ],
+   "noms": [
+    "FLEX SET DE 25 EMBOUTS DB BULK T20",
+    "FLEX SET DE 25 EMBOUTS DB BULK T25"
+   ]
+  }
+ ],
+ "axes_remplis_depuis_nom": 1
+}
